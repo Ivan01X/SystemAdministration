@@ -1,0 +1,132 @@
+uppgift 1:
+
+
+1.En auktoritativ namnserver håller koll på information som tillhör dens zon. Denna auktorativ namnserver hhjälper oss att hitta information på ett smidigt sätt tack vare uppbyggnaden som liknar ett träd.
+
+2.Finns fyra typer: DNS rekursion, Root nameserver, TLD nameserver och Authoritative nameserver(Den ovan).
+
+3. Skillanaden mellan domän och zon är att en domän är exempelvis hela ".se" domänen, medan en zon är en del utav ".se" domänen
+
+4.Är det en rekursiv sökning så får man ett svar som inte behöver vara local information, det vill säga att namnservern kan fråga andra namnservrar för information. Medan en iterativ sökning endast kan get ett svar om det är local information, annars får man tillbaka en adress av en annan server som kanske har svaret. Om DNS servern får en sökning från clienten så är det en rekursiv fråga medan om den får en sökning från en annan DNS så är det är iterativ. 
+
+5.För att det kommer ta längre tid att få svar om DNS hade ansvar över alla zoner.
+
+6. Resverse DNS sker baklänges genom att använda internet IP för att hitta en domännamn.
+
+
+Uppgift 2:
+
+1. PÅ raderna under got answer har vi informationen vi har fått från servern.
+Under opt pseudosection har vi mer utförlig information såsom vilka flaggor som används, packet storlek och EDNS som står för Extension system for DNS.
+Under question section har vi informationen som har frågats efter.
+Under answeser section innehåller namnet på domänen vi har frågat efter samt hur långt tid informationen är giltig, om det är exempelvis är en internet adress(IN) och även vad för IP adress (A) domänen har.
+Sista delen innehåller lite statestik så som hur lång tid det tar för informationen att nå oss, vi kan se IP adressen av den DNS server vi har fått informationen av och även vår egna DNS server inom parantesen. Vi ser när denna information har nått oss och vilken storlek information är.
+
+2. A- Ska innehålla adressen
+   AAAA- Ska innehålla IPv6 Adressen
+   NS- Name server
+   MX - Mail exchange
+   SOA - Start of authority
+
+3. När vi skriver in +trace ser vi vilken väg DNS servern har tagit för att komma fram till zonen för google.
+
+Uppgift 3: Konfiguration av er namnserver
+
+1. Hur man sätter DNS-server på Linux:
+    1. Installerar kommandon bind9
+    2. Kör kommandon cd /etc/bind
+    3. Öppna filen named.conf.local
+    4. I den öppnade filen skriver vi in våra zon
+    5. Sedan ska vi skapa filerna med mkdir -p zones
+    6. Skapa filen med filnamnet från steg fyra
+    7. Skriver det som behöves i filen.
+    8. Kör kommandon named-checkconf
+    9. Kör kommandon named-checkzone (namnet på zon) zones/(namnet på zon-filen)
+    10.Kör kommandon systemctl status bind9.service
+    11.Kör kommandon systemctl reload bind9.servive för att ladda om
+    12.Redo att dig:ga
+
+2. I en SOA post har man en del information om zonen. Dels har man den ansvariges kontaktuppgifter dvs mail, vilken version det är på zonfilen, domännamnet för zonens auktoritativa namnserver osv.
+
+Uppgift 4: Huvuduppgiften.
+
+I filen /etc/bind/named.conf.local skrev vi in följande:
+
+zone "gruppnamn.exempel.com"{
+	type master;
+	file "/etc/bind/zones/gruppnamn.exempel.com";
+};
+
+zone "0.0.10.in-addr.arpa"{
+	type master;
+	file"/etc/bind/zones/reverse/rec.10.0.0";
+};
+
+
+Första är den normala zonen och den andra är reverse zonen.
+
+Sedan skapade vi filen /etc/bind/zones/gruppnamn.exempel.com där vi skrev följande:
+$TTL 1h
+@ IN SOA ns1.gruppnamn.exempel.com root.gruppnamn.exempel.com(
+     	 	2022112803; SERIAL
+		2h ;Refresh
+		1h ;Retry
+		1w ;Expire
+		1h ;Minimum
+)
+@ IN NS		ns1.gruppnamn.exempel.com.
+
+ns1.gruppnamn.exempel.com. IN A 10.0.0.2
+client-1	IN A	    10.0.0.3
+client-2	IN A	    10.0.0.4
+gw		IN A	    10.0.0.1
+server		IN CNAME    gruppnamn.exempel.com.
+
+
+och reverse filen /etc/bind/zones/reverse/rec.10.0.0 där vi skrev följande:
+$TTL 1h
+@ IN SOA ns1.gruppnamn.exempel.com root.gruppnamn.exempel.com(
+     	 	2022112803; SERIAL
+		2h ;Refresh
+		1h ;Retry
+		1w ;Expire
+		1h ;Minimum
+)
+@ IN NS		ns1.gruppnamn.exempel.com.
+
+2		IN PTR	    ns1.gruppnamn.exempel.com
+3		IN PTR	    client-1.gruppnamn.exempel.com
+4		IN PTR	    client-2.gruppnamn.exempel.com
+1		IN PTR	    gw.gruppnamn.exempel.com
+
+På just SOA valde vi 1h TTL som står för time to live, dagensdatum som serial med de två sista siffrorna som varierar beroende på vilken version denna filen är. Vi valde att den ska vänta 2h innan den ska Refresh:a, 1h på Retry dvs innan den ska försöka om på nytt om en server misslyckas, i detta fall är det rimligt att denna är mindre än refresh tiden. Vi valde 1 vecka som Expire tid vilket innebär att om servern inte lyckas konfigurera en lyckad zon så kommer denna zon att gå ut. Till sist valde vi 1h på minimum.
+
+Vi fixade även named.conf.options och la till följande i filen:
+
+acl "trusted"
+{
+	10.0.0.1;
+	10.0.0.2;
+	10.0.0.3;
+	10.0.0.4;
+};
+
+options
+{
+
+
+	allow-query
+	{
+		trusted;
+	};
+
+	allow-query
+	{
+		trusted;
+	};
+};
+
+Yttligare frågor
+1. Man kan kalla sin DNS server hur man vill, och även om man kallar sitt server Google.com tex. kommer det inte påverka google på något sätt. Det är eftersom det är bara ett namn man ger, och server kan inte tex. slå upp namn och leta efter google, det den gör är att den letar endast med IP adresser, därför även om ditt server heter exakt samma som google-s så kommer de aldrig att ha samma IP adress och vara samma sak.
+
+2. Skulle beöva skapa en ny zone (Man kan ha både forward och reverse) i /etc/bind/named.conf.local som vi gjorde ovan i texten med namn users.gruppnamn.exempel.com, sedan skulle man behöva skapa en till fil, /etc/bind/zones/users.gruppnamn.exempel.com och följa förklaringar ovan för att skapa zonen

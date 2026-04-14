@@ -1,0 +1,117 @@
+Uppgift 1:
+
+1. Vad är en NIS katalog? (NIS-map)? 
+En NIS katalog är något som innehåller information om systemet såsom användarnamn, lösenord osv. Ett exempel på NIS katalog är /etc/passwd eller /etc/hosts
+
+2. Vad är en NIS-domän?
+Det är en domän som innehåller två eller flera hosts som delar även på samma NIS kataloger.
+
+3. Vad används ypcat till?
+Den används till att få tag på information om NIS servern från NIS katalogerna.
+
+4. Vad innebär följande rad i nsswitch.conf passwd: files nis?
+Denna rad informerar server att leta efter lösenord genom att kolla i /etc/passwd filen. Om inget hittas letar den vidare i NIS server.
+
+5. Vad innebär kommandot make -C /var/yp?
+Denna kommandon innebär att vi först byter till directory innan vi kör makefilen i /var/yp.
+
+6. Vad innebär följande kommando getent passwd?
+Används för att visa vad som finns i filen passwd.
+ 
+HUVUDUPPGIFT:
+
+Följande gjorde vi på servern.
+
+Först installerar vi NIS:
+vi var tvunga att updatera apt-get genom att skriva
+   - apt-get -y update
+Därefter körde vi kommandon
+   - apt-get -y install nis
+
+Vi namngav vår domain genom att skapa filen /etc/defaultdomain och skrev in:
+   - nis.exempel.com
+
+Efter det definierar vi server som master genom att redigera filen /etc/default/nis
+   - Raden med: NISSERVER=false ska änras till NISSERVER=master
+
+Nästa grej är att modifiera /etc/ypserv.securenets:
+   - Kommentera bort rader under
+   "This line gives access to everybody. PLEASE ADJUST!":
+   #0.0.0.0   	    	   0.0.0.0
+   #::/0
+   - vi skriv sedan:
+     255.255.255.0	10.0.0.0
+
+Vi ändrade även på filen /var/yp/Makefile
+   -MERGE_PASSWD=true
+   -MERGE_GROUP=true
+
+Därefter körde vi kommandon:
+   - systemctl start rpcbind
+   - systemctl status rpcbind
+   
+   - systemctl start ypserv
+   - systemctl status ypserv
+
+Sedan ska man uppdatera NIS databas med kommando:
+   - /usr/lib/yp/ypinit -m
+   - server(skrevs in automatiskt då vi kallar den för detta i filen hosts)
+   - Trycka Ctrl+D när den frågar efter flera hosts
+
+För att spara kommandon skapade vi filen /etc/rc.local även i clienterna där vi bland annat har:
+
+#!/bin/sh -e
+
+systemctl start rpcbind
+systemctl start ypserv
+
+exit 0
+
+Och körde kommandon för att göra filen executable:
+   - chmod u+x /etc/rc.local
+
+
+Nu kofigurerar vi klienterna:
+
+Först installerar vi NIS:
+   - apt-get -y update
+   - apt-get -y install nis
+
+sedan redigerade vi i /etc/hosts och la till följande:
+   -10.0.0.2	 server		  server
+
+Nästa steg var att redigera filen /etc/yp.conf med:
+   - domain nis.exempel.com server server
+
+Sedan ska /etc/nsswitch.conf konfigurieras genom att lägga till nis på slutet av följande rader:
+      passwd:         files systemd nis
+      group:          files systemd nis
+      shadow:         files nis
+      hosts:          files dns nis
+
+Sedan skapade vi filen /etc/defaultdomain och skrev in:
+      - nis.exempel.com
+
+Efter det definierar vi clienterna genom att redigera filen /etc/default/nis
+   - Raden med: NISCLIENT=false ska änras till NISCLIENT=true
+
+Därefter körde vi kommandon:
+(Man behöver inte använda status kommandon det är endast för att man ska kunna dubbelkolla att det fungerar som den ska.)
+   - systemctl start rpcbind
+   - systemctl status rpcbind
+
+   - systemctl start yppasswdd
+   - systemctl status yppasswdd
+
+   - systemctl start ypbind
+   - systemctl status ypbind
+
+   - ypbind -broadcast
+
+För att spara kommandon skapade vi filen /etc/rc.local även i clienterna där vi skrev:
+
+#!/bin/sh -e
+
+systemctl start ypbind
+
+exit 0

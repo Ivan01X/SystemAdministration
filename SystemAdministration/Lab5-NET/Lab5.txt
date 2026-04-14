@@ -1,0 +1,69 @@
+
+Övning 1:
+För att skicka 5 packets skriver man in kommandon:
+"ping -c 5 [packetname] [vart det ska skickas(till localhost)]".
+
+För att skicka 3 packet med 2 sekunders mellanrum skriver man kommandon:
+"ping -c 3 -i 2 [packetname] [vart  det ska skickas(till localhost)]".
+
+
+Övning 2:
+För att lista adresserna för alla nätverksinterfaces använder vi kommandon:
+"ip link".
+
+För att sätta ens4 online använder vi kommandon:
+"ip link set ens4 up".
+
+För att ge ens4 ip address med 24-bitars nätmask använder vi kommandon:
+"ip addr add 192.168.1.2/24 dev ens4".
+
+För att visa routing-tabellen använder vi kommandon:
+"ip route"
+
+
+REDOVISNING:
+1. Sätta upp hostname samt hosts:
+ - Hostname sätter man upp genom att man skriver in önskade hostname in i filen /etc/hostname
+ - Hosts sätter man upp genom att gå in i /etc/hosts och skriva in för respektive host, egen ip addres, DNS och namn
+ 
+2. sätt upp IP, nätmask och gateway på alla VM:s genom att:
+ - Skriva in i /etc/network/interfaces:
+    För router skrev man: auto ens4
+       	      	    	 iface ens4 inet static
+			       adress 10.0.0.1
+			       netmask 255.255.255.0
+			       network 10.0.0.0
+    För Server och klienterna skulle man göra ungefär samma sak förutom att det är ens3 det handlar om vilket är servers koppling till VDE switch (obs static istället för dhcp). Adressen är självklart annorlunda, den ändras stegvis på slutet, tex istället för 10.0.0.1 skriver vi 10.0.0.2 för server. Alla dessa tre ska även innehålla gateway vilket är ip adressen till router.
+
+3. Men bara detta räcker inte för att maskinerna skulle kunna se varandra, därför ska man använda sig av två kommandon som körs på router:
+ - ip link set ens4 up
+ - ip addr add 10.0.0.1/24 dev ens4 (där /24 är netmask)
+ - Checka om ens4 (ens3 på de andra maskinerna) är korrekt uppsat genom "ip route"
+ - Kommandon måste skrivas in vi varje omstart av maskinen, därför måste man:
+ -skapa filen /etc/rc.local
+ -skriva in kommandon ip link set ens4 up och ip addr add 10.0.0.1/24 dev ens4, OBS börja filen med shebang, avsluta med exit 0
+ - Man ska också göra file executable med kommando chmod +x /etc/rc.local
+
+4. Maskinerna ser nu varandra och man kan tex köra kommando scp och ping mellan varandra (LAN), men router är den enda som har internet för tillfälle (pga. egen ens3). Därför ska man göra ip-forarding samt ip-masquerading på router
+Ip-forwarding:
+ - Gå in i filen /etc/sysctl.conf och ta bort kommentaren från raden med  #net.ipv4.ip_forward=1 för att möjliggöra ip-forwarding, och för att spara ändringar ska man skriva in kommandon:
+ - sysctl -p /etc/sysctl.conf
+ - /etc/init.d/procps restart
+ - därefter kan man checka om filen /proc/sys/net/ipv4/ip_forward innehåller en etta, och det betyder att ipforwarding är på
+ - SKapa ens4.network i /etc/systemd/network/ och skriv in:
+   [Match]
+   Name=ens4
+   [Network]
+   IPForward=ipv4
+
+IP-masquerading:
+Skriva in kommando:
+ - iptables -t nat -o ens3 -A POSTROUTING -j MASQUERADE
+För att spara denna kommandon använde vi oss av kommandon:
+ - iptables-save > /etc/iptables/rules.v4
+För att göra det installerade vi först:
+ - apt-get install iptables-persistent
+
+Nu har alla maskiner åkomst åt internet och kan tex pinga google.com
+ 
+

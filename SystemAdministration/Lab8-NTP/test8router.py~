@@ -1,0 +1,6 @@
+import pexpect
+
+def test_NTP_router(): 
+    cmd = pexpect.spawn("ntpq -p")
+    assert cmd.expect(["se.pool.ntp.org", pexpect.EOF]) == 0
+

@@ -1,0 +1,12 @@
+import pwd
+
+try:
+    pwd.getpwnam("root")
+except KeyError:
+    print("User root does not exist.")
+
+try:
+    pwd.getpwnam("games")
+except KeyError:
+    print("User games does not exist.")
+FIXA OM GAMES HAR SHELL

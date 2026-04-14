@@ -1,0 +1,8 @@
+Kolla på iptables persistent!
+
+- python3-pytest!
+- assert anrop == väntat värde i funktioner som heter test_ngt
+- labb 4: allowlisting är OK, deny/black helst inte. (det finns för många möjligheter)
+
+
+

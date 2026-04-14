@@ -1,0 +1,197 @@
+			Filsystem och grundläggande kommandon:
+ 1.Vad är syftet med /etc/fstab?
+Denna fil innehåller information om filsystemet. fstab används för att fsck, mount och umount ska interera igenom den när de kommandon körs
+
+
+2.Vad används kommandot mke2fs (mkfs.ext{2..4}) till?
+Denna kommandon används för att skapa en ext2, ext3 eller ext4 filsystem. Exemepelvis om vi skriver mkfs.ext2 så skapar vi då en ext2 fil osv.
+
+
+3.Vad skriver kommandot df -h ut? 
+Den skriver ut användning av filsystems minnet
+
+
+4.Förklara vad kommandot mount -t ext3 /dev/sdb2 /mnt/media innebär:  
+Alla filer är ordnade som ett slags träd och kommandon mount används för att lägga till en filsystem som en gren i det stora trädat av filer.
+
+mount -t ext3[type] /dev/sdb2[device] /mnt/media[dir]
+
+     	      	      	      	   RAID:
+
+1.Vad står förkortningen RAID för?
+Redundant Array of Independent Disks
+
+2. Förklara i grova drag hur RAID-0 fungerar:
+RAID-0 som även kallas för disk stripping används för att dela upp data och lägga de i olika minnes enheter såsom SSD och hårddisk.
+
+
+3.Förklara i grova drag hur RAID-1 fungerar:
+RAID-1 som även kallas disk mirroring gör en kopia av orginal hårddisken som man kan använda ifall det skulle strula med orginalet.
+
+Vad innebär kommandot mdadm --stop /dev/md0?
+Denna stoppar arrayen dvs att den stoppar RAID
+
+
+      	      	      	      	  Övningsuppg.1:
+
+Vi gör detta på servern.
+
+installera mdadm:
+	   - apt-get install mdadm
+
+Skapa RAID-1 arrayen /dev/md0 av diskarna /dev/vda och /dev/vdb:
+      	   - mdadm --create /dev/md0 --level=raid1 --raid-devices=2 /dev/vda /dev/vdb
+	   - mdadm --detail --scan >> /etc/mdadm/mdadm.conf (för att spara ovan konfiguration)
+	   - update-initramfs -u
+	   
+Skapa ett ext4 filsystem på /dev/md0:
+      	   - mkfs.ext4 -q /dev/md0
+
+Montera /dev/md0 under /mnt och verifiera storleken på disken:
+	   - mount -t ext4 /dev/md0 /mnt
+	   - df -h (Ger utdata på cirka 1GB)
+
+Avmontera /dev/md0:
+	   - umount -t ext4 /dev/md0
+
+Skapa RAID-0 arrayen /dev/md1 av diskarna /dev/vdc och /dev/vdd:
+      	   - mdadm --create /dev/md1 --level=raid0 --raid-devices=2 /dev/vdc /dev/vdd
+	   - mdadm --detail --scan >> /etc/mdadm/mdadm.conf (för att spara ovan konfiguration)
+	   - update-initramfs -u
+	   
+Skapa ett ext4 filsystem på /dev/md1:
+      	   - mkfs.ext4 -q /dev/md1
+
+Montera /dev/md1 under /mnt och verifiera storleken på disken:
+	   - mount -t ext4 /dev/md1 /mnt
+	   - df -h (Ger utdata på cirka 2GB)
+
+Avmontera /dev/md1:
+	   - umount -t ext4 /dev/md1
+
+
+
+	     	           Logical Volume Manager (LVM)
+
+Förklara följande begrepp: fysisk volym (PV: Physical Volume), volymgrupp (VG: Volume Group) och logisk volym (LV: Logical Volume) och hur de hänger ihop:
+	 PV - Det är själva minnet i hårddisken
+	 VG - Detta är en samling av en eller fler PV
+	 LV - Denna finns i VG och formar en virtuel delning
+	 De hänger ihop på så sätt att VG har en en samling av PV. LV i sin tur finns i VG och skapar den virtuella delning
+
+Vad är kommandot för att göra klart en fysisk volym för lvm?
+       	 - pvcreate [path till partition ex. /dev/sda2]
+
+Vad är kommandot för att skapa en volymgrupp?
+       	 - vgcreate [namn på VG] [path ex. /dev/sda2]
+
+Vad är kommandot för att utöka en volymgrupp med ytterligare en PV?
+       	 - pvcreate [path ex. /dev/sda3]
+	 - vgextend [namn på VG] [path ex. /dev]
+
+Hur skapar du en logisk volym på 100MB från en volymgrupp?
+    	 - lvcreate -n [namn på LV] -L 100mb [namn på VG]
+	 - mkfs -t ext4 /dev/[namn VG]/[namn LV]  (formtera om till filsystem ex. ext4)
+df	 Testa att ovan fungerar med kommandon:
+	 - mkdir /test
+	 - mount /dev/[namn VG]/[namn LV] /test
+	 - df -h
+
+
+
+				Övningsuppg.2:
+
+Installera lvm2:
+	   - apt-get install lvm2
+
+	   - dpkg-query -s lvm2
+	   - dpkg-query -l lvm2
+
+Initiera/förbered /dev/md0 och /dev/md1 för anvädning i LVM. (detta kommer ta bort filsystemet du skapade på dom):
+	   - pvcreate /dev/md0 
+	   - pvcreate /dev/md1
+
+Lägg till /dev/md0 till volymgruppen vgvirt:
+     	   - vgcreate vgvirt /dev/md0
+	   - vgextend vgvirt /dev/md1
+
+Skapa 2 logiska volymer lvvol1 och lvvol2:
+      	   - lvcreate -n lvvol1 -L 100mb vgvirt
+	   - lvcreate -n lvvol2 -L 100mb vgvirt
+
+Formatera dina nya logiska volymer med ett ext4 filsystem och se till att de monteras in vid boot under /home1 respektive /home2:
+	   - mkfs -t ext4 /dev/vgvirt/lvvol1
+	   - mkfs -t ext4 /dev/vgvirt/lvvol2
+
+
+
+	     	     Övninguppg.3 NFS:
+
+Konfigurera din server som en NFS-server (installera nödvändiga paket):
+	    - apt-get install nfs-kernel-server
+	    
+Konfigurera din server så att den exporterar /usr/local till alla era klienter:
+	    lägg till i filen /etc/exports:
+	    - /usr/local      10.0.0.0/24(rw,no_root_squash,subtree_check)
+	    - exportfs -a
+	    - /etc/init.d/nfs-kernel-server reload
+
+Konfigurera era klienter så att de statiskt monterar in /usr/local från er server vid uppstart. (Den lokala monteringspunkten behöver inte vara /usr/local):
+	    - apt-get install nfs-common
+
+	    Skapa en mounting fil:
+	    - mkdir /var/locally-mounted
+
+	    Lägg till i filen /etc/fstab:
+	    - 10.0.0.2:/usr/local /var/locally-mounted		nfs	defaults	0	 0
+
+	    Kör mount kommandon:
+	    - mount /var/locally-mounted
+	    - mount 10.0.0.2:/usr/local
+
+
+			Automatisk montering av kataloger (autofs och automount)
+
+Vad är en automount map?
+Det är exempelvis FILE eller NIS mappar som beskriver hur filsystem ska bli mounted
+
+Vilket paket behöver du installera för att använda automount?
+       - apt-get install autofs
+
+Vad är det för skillnad på direkta och indirekta automount maps?
+En indirekt map innehåller inte en fullständing pathname, detta innebär att den förlitar sig på master map 
+
+Vad heter huvudkonfigurations-filen för automount:
+       - /etc/auto.master
+
+
+			ÖVININGuppg.4:
+
+Skapa två nya test-användare, men flytta en användares hemkatalog till /home2/$USERNAME och den andra användarens hemkatalog till /home1/$USERNAME (du måste antagligen skapa katalogerna /home1 och /home2 först). Se till att inga hemkataloger finns kvar i /home. Ändra inte hemkatalogens plats i användardatabasen:
+      Skapa hemkatalogerna:
+      - mkdir /var/nfs/home1
+      - mkdir /var/nfs/home2
+
+      Skapa testanvändare med:
+      - useradd -m -b /var/nfs/home1 hej
+      - useradd -m -b /var/nfs/home2 hejda
+
+Konfigurera din NFS-server för att exportera /home1 och /home2 med rätt behörigheter (läs/skriv-rättigheter, root_squash) till dina klienter (och endast dina klienter):
+	    Lägg till i filen /etc/exports:
+	    - /home1  10.0.0.3/24(rw,no_root_squash,subtree_check) 10.0.0.4/24(rw,no_root_squash,subtree_check)
+	    - /home2  10.0.0.3/24(rw,no_root_squash,subtree_check) 10.0.0.4/24(rw,no_root_squash,subtree_check)
+
+
+Konfigurera autofs så att den monterar /home/$USERNAME från användarens hemkatalog på NFS-servern. Gör /home till en indirekt monteringspunkt - det vill säga att automounter automatiskt monterar underkataloger för /home, men inte /home själv. Du behöver antagligen en rad per användare i konfigurationsfilen:
+	    
+	    Lägg till i filen /etc/auto.master:
+	    - /home /etc/auto.home
+
+	    Lägg till i filen /etc/auto.home:
+	    - * -fstype=nfs,rw 10.0.0.2:/home1/& 10.0.0.2:/home2/&
+
+	    Lägg till i clienternas nsswitch.conf fil:
+	    - automount:	 nis
+
+	    Lägg till i clienternas /etc/auto.home fil:
+	    - +auto.home

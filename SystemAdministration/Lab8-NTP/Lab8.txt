@@ -1,0 +1,84 @@
+
+
+Uppgift 1:
+
+1. Varför NTP är stratifierat (har strata, som på engelska heter stratum)? Varför talar man inte bara direkt med någon referensserver?
+
+Att NTP är stratifierat innebär att kommunikationen mellan maskinerna är uppdelat i olika strata nivåer, ju högre siffra på nivån desto längre ner i hirarkin. Exempelvis så har servern koppling till klockan på en nivå 1 och kommer i sin tur erbjuda clienterna en koppling. Detta görs för att unvika att clienterna blir beroende utav referensservern. De ska kunna kommunicera med varandra, dvs att de ska kunna fråga varandra om tiden istället för att i onödan belasta servern med requests. Exempelvis om klient 1 redan är synkad med tiden så ska klient 2 kunna synka med hjälp av klient 1. 
+
+2. En NTP-klient brukar inte bara ändra systemklockan till en viss tid direkt, utan ökar/minskar hastigheten så att man når målet lite mjukare. Varför?
+
+De sätter inte en viss tid direkt för att det tar tid att ta emot info från klockan och därför så ökar/minskas hastighet för att kompensera för tidsförlusten.
+
+3.Kör ntpq -p från en terminal på en IDA-maskin/thinlinc. Förklara vad de olika kolumnerna betyder, och hur ska man tolka att det finns flera rader i tabellen.
+
+      remote - listar vilka NTP serverar vi är kopplade till.
+      refid - listar vilken NTP server självaste remote servern är kopplad till
+      st - listar vilken stratum nivå den är på
+      t - listar vilken typ av cast servern använder, ex unicast, multicast, broadcast eller manycast.
+      when - listar när servern senast tog emot data genom polling
+      poll - listar tidsintervallet för när polling sker
+      reach - listar resultat av de senaste 8 updateringar om alla var lyckade så kommer talet vara 377
+      delay - listar hur lång tid det tog att få svar från servern (ms)
+      offset - listar skillanden mellan ex. client klockan och server klockan
+      jitter - listar nätverks justeringar, dvs om närverket inte är stabilt och om klockan behöver ändras om mycket betyder det att det är nätverks problem
+
+
+HUVUDUPPGIFT:
+
+ROUTER
+Vi började med att installera ntp:
+   - apt-get install ntp
+
+Sedan kofigurerade vi /etc/ntp.conf filen:
+   - kommenterar bort "pool 0-3.debian.pool.ntp.org ibrust" och sedan skrev vi till:
+   pool se.pool.ntp.org ibrust
+   
+Kör kommandon:
+    -Systemctl start ntp
+    -Systemctl status ntp
+
+Fixa firewall(NTP server kunde inte nås):
+     -iptables -A OUTPUT -p udp --dport 123 -j ACCEPT
+     -iptables -A INPUT -p udp --sport 123 -j ACCEPT
+     -iptables-save > /etc/iptables/rules.v4
+
+
+SERVER OCH CLIENTER
+Installera ntp:
+   - apt-get install ntp
+
+Installera ntpdate:
+    - apt-get install ntpdate
+
+Kör kommandon ntpdate för att verifiera att servern och clienterna är synkade med routern(kan endast köras när ntp är avstängd):
+    - ntpdate 10.0.0.1
+
+Sedan kofigurerade vi /etc/ntp.conf filen:
+   - kommenterar bort "pool 0-3.debian.pool.ntp.org ibrust"
+   - ändra följande till:
+     # You do need to talk to an NTP server or two (or three).
+     server gw ibrust
+
+Kör kommandon:
+    -Systemctl start ntp
+    -Systemctl status ntp
+
+
+
+
+
+    remote     refid		   st  t  when  poll  reach  delay  offset  jitter
+-----------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------
+ *gw.gruppnamn.ex 194.58.204.148    2  u   20    64    377   2.471  +2.907  0.860
+
+
+remote - Under kolumnen remote ser vi att klienten är kopplad till gw vilket är vår router
+refid - routern i sin tur är kopplad till ip adressen under refid spalten.
+st - säger oss att 2 är routerns stratum är 2 vilket blir stratum 3 för klienten.
+t - visar att klienten använder unicast
+when - här ser vi att det var 20s sedan den senaste poll skedde
+poll - intervallet för polling är 64s, vilket innebär att en ny poll sker efter det
+reach - 377 visar att de senaste 8 NTP uppdateringarna var lyckade
+delay, offset och jitter - vi ser först hur lång tid det tog för oss att få svar, offset visar sedan hur mycket den lokala klockan behövde justeras (bli snabbare eller långsammare) och sists har vi jitter vilket visar att klockan är stabil då vi har ett lågt nummer.

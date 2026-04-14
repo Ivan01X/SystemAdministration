@@ -1,0 +1,7 @@
+import pexpect
+import socket
+import ipaddress
+import pytest
+
+def test_clientDNS():
+    

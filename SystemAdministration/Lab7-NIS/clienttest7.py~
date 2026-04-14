@@ -1,0 +1,10 @@
+import pexpect
+
+def test_Client_To_NIS(): 
+    cmd = pexpect.spawn("ypwhich")
+    assert cmd.expect(["server", pexpect.EOF]) == 0
+
+def test_Client_Services(): 
+    cmd1 = pexpect.spawn("rpcinfo -p | grep ypbind")
+    assert cmd1.expect(["ypbind", pexpect.EOF]) == 0
+    #Flera?

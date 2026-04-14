@@ -1,0 +1,28 @@
+Uppg.1:
+
+De 9 avsnitten av $man man är:
+1.  "Executable programs or shell commands"
+2.  "System calls (functions provided by the kernel)"
+3.  "Library calls (functions within program libraries)"
+4.  "Special files (usually found in /dev)"
+5.  "File formats and conventions, e.g. /etc/passwd"
+6.  "Games"
+7.  "Miscellaneous (including macro packages and conventions), e.g. man(7), groff(7)"
+8.  "System administration commands (usually only for root)"
+9.  "Kernel routines [Non standard]"
+
+Uppg.2:
+
+I avsnitt 1. "Executable programs or shell commands" finns kommandoradsvertyg som ls och cat.
+
+Uppg.3:
+
+1. Man byter ägare genom att använda kommandon chown. Använder ls -l för att visa ownerships.
+2. Man gör filer körbart för en grupp med kommadon chgrp.
+
+Uppg.4:
+1. Att kompressa en fil till tar.gz använder man  ex: tar -zcvf file.tar.gz Ny.txt
+2. Liknande kommando: tar -cJf archive.tar.xz default
+
+Uppg.5:
+

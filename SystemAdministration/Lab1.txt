@@ -1,0 +1,15 @@
+Uppgift 2:
+
+1. Vilken/vilka är gästmaskinerna?
+I denna labben är en gästmaskin den VM som vi skapar och kopierar filer från, dvs den manskin som inte har alla rättigheter som en värdmaskin.
+
+2. Vilken/vilka är värdmaskinerna?
+I denna labben är det vår egna maskin vi är inloggade på, vilket har alla rättigheter och kan styra en gästmaskin. 
+
+Uppgift 5:
+
+Kopiera filen från VM till hemkatalog:
+scp /etc/network/interfaces ivast668@ssh.edu.liu.se:/home/ivast668
+
+Kopiera mappen från VM till hemkatalog:
+scp -r /etc/default ivast668@ssh.edu.liu.se:/home/ivast668
